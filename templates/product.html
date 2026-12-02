@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% from "_card.html" import card, price_block %}
+{% block title %}{{ p.name }} · {{ shop_name }}{% endblock %}
+{% block content %}
+<nav class="crumbs" aria-label="Breadcrumb"><a href="{{ url_for('index') }}">All bags</a> / <span>{{ p.name }}</span></nav>
+<section class="detail">
+  <div class="gallery">
+    <div class="stage"><img id="stage" src="{{ url_for('product_image', filename=p.images[0]) }}" alt="{{ p.name }}"></div>
+    {% if p.images|length > 1 %}
+    <div class="thumbs">
+      {% for im in p.images %}
+      <button type="button" class="thumb{% if loop.first %} on{% endif %}" data-src="{{ url_for('product_image', filename=im) }}" aria-label="Photo {{ loop.index }}">
+        <img src="{{ url_for('product_image', filename=im) }}" alt="">
+      </button>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+  <div class="buybox">
+    <h1>{{ p.name }}</h1>
+    {{ price_block(p) }}
+    <p class="tax">Price in Indian rupees (₹)</p>
+    {% if p.description %}<p class="lead">{{ p.description }}</p>{% endif %}
+    {% if p.details %}
+    <h2>Details</h2>
+    <ul class="specs">{% for d in p.details %}<li>{{ d }}</li>{% endfor %}</ul>
+    {% endif %}
+    <button class="buy big" type="button" data-name="{{ p.name }}" data-price="{{ p.price|inr }}" data-url="{{ url_for('product_page', pid=p.id, _external=True) }}">Buy</button>
+    <p class="note">Tap Buy to send your order to us on WhatsApp. We confirm the bag and delivery with you there.</p>
+  </div>
+</section>
+
+{% if related %}
+<section>
+  <div class="bar"><h2>More bags</h2></div>
+  <div class="grid">{% for r in related %}{{ card(r) }}{% endfor %}</div>
+</section>
+{% endif %}
+{% endblock %}

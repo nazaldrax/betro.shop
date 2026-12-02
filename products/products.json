@@ -1,0 +1,60 @@
+[
+  {
+    "id": "e07964f126",
+    "name": "prd4",
+    "price": 499.0,
+    "mrp": 650.0,
+    "description": "Short description",
+    "details": [
+      "description"
+    ],
+    "images": [
+      "6dd0a845c2bf47a9bfb34544b7716ad7.jpg"
+    ],
+    "category": "Female"
+  },
+  {
+    "id": "90279c3e32",
+    "name": "prd3",
+    "price": 423.0,
+    "mrp": 650.0,
+    "description": "Short description",
+    "details": [
+      "description"
+    ],
+    "images": [
+      "6403cd3fe0914b579145f0b6079b4e79.jpg",
+      "89500444a6d14488a20f473255c2eb1e.jpg"
+    ],
+    "category": "Female"
+  },
+  {
+    "id": "1baa395a92",
+    "name": "prd2",
+    "price": 499.0,
+    "mrp": 650.0,
+    "description": "Short description",
+    "details": [
+      "description"
+    ],
+    "images": [
+      "878b331f412046a6a68e22e429655206.jpg",
+      "9d6ee0d3398841609b4f66bd585cd089.jpg"
+    ],
+    "category": "Female"
+  },
+  {
+    "id": "11f23cd282",
+    "name": "prd 1",
+    "price": 499.0,
+    "mrp": 650.0,
+    "description": "Short description",
+    "details": [
+      "description"
+    ],
+    "images": [
+      "b404f0f2a5e441da93584c1a976315af.jpg"
+    ],
+    "category": "Traveling"
+  }
+]

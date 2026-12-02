@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% from "_card.html" import card %}
+{% block content %}
+<section class="hero">
+  <div class="hero-text">
+    <h1>Carry it your way.</h1>
+    <p>Backpacks, totes and travel bags from {{ shop_name }}. Tap <strong>Buy</strong> on any bag and finish your order on WhatsApp.</p>
+  </div>
+</section>
+
+{% if products %}
+<section class="reel" aria-label="Featured bags">
+  <div class="reel-track" id="reel">
+    {% for p in products %}
+    <a class="reel-item" href="{{ url_for('product_page', pid=p.id) }}">
+      {% if p.images %}<img src="{{ url_for('product_image', filename=p.images[0]) }}" alt="{{ p.name }}">{% endif %}
+      <span class="reel-name">{{ p.name }}</span>
+      <span class="reel-price">{{ p.price|inr }}</span>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="filter-bar" aria-label="Filter by category">
+  <span class="filter-text">Filter by type:</span>
+  <div class="filter-buttons">
+    <button type="button" class="cat-btn active" data-cat="all">All Bags</button>
+    <button type="button" class="cat-btn" data-cat="Traveling">Traveling</button>
+    <button type="button" class="cat-btn" data-cat="Gents">Gents</button>
+    <button type="button" class="cat-btn" data-cat="Female">Female</button>
+  </div>
+</section>
+
+
+<section>
+  <div class="bar">
+    <h2>All bags <span class="count" id="count">{{ products|length }}</span></h2>
+    <label class="sort">Sort
+      <select id="sort">
+        <option value="new">Newest</option>
+        <option value="low">Price: low to high</option>
+        <option value="high">Price: high to low</option>
+      </select>
+    </label>
+  </div>
+  <div class="grid" id="grid">
+    {% for p in products %}{{ card(p) }}{% endfor %}
+  </div>
+  <p class="empty" id="noMatch" hidden>No bags match your search.</p>
+</section>
+
+
+{% else %}
+<p class="empty">New bags are coming soon. Use Contact us to ask us anything.</p>
+{% endif %}
+{% endblock %}

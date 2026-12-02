@@ -1,0 +1,26 @@
+{% macro price_block(p) %}
+<div class="pricebox">
+  <span class="price">{{ p.price|inr }}</span>
+  {% if p.mrp %}<s class="mrp">{{ p.mrp|inr }}</s><span class="off">{{ (((p.mrp - p.price) / p.mrp) * 100)|round|int }}% off</span>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro card(p) %}
+<article class="card" data-name="{{ p.name|lower }}" data-price="{{ p.price }}" data-category="{{ p.category|default('Traveling') }}">
+  <a class="photo" href="{{ url_for('product_page', pid=p.id) }}" aria-label="{{ p.name }}">
+    {% if p.images %}
+    <img class="first" src="{{ url_for('product_image', filename=p.images[0]) }}" alt="{{ p.name }}" loading="lazy">
+    {% if p.images|length > 1 %}<img class="second" src="{{ url_for('product_image', filename=p.images[1]) }}" alt="" loading="lazy">{% endif %}
+    {% endif %}
+    {% if p.mrp %}<span class="badge">{{ (((p.mrp - p.price) / p.mrp) * 100)|round|int }}% off</span>{% endif %}
+  </a>
+  <div class="info">
+    <h3><a href="{{ url_for('product_page', pid=p.id) }}">{{ p.name }}</a></h3>
+    {% if p.description %}<p class="desc">{{ p.description }}</p>{% endif %}
+    <div class="row">
+      {{ price_block(p) }}
+      <button class="buy" type="button" data-name="{{ p.name }}" data-price="{{ p.price|inr }}" data-url="{{ url_for('product_page', pid=p.id, _external=True) }}">Buy</button>
+    </div>
+  </div>
+</article>
+{% endmacro %}

@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Admin login · {{ shop_name }}{% endblock %}
+{% block content %}
+<section class="panel narrow">
+  <h1>Admin login</h1>
+  <form method="post">
+    <input type="hidden" name="csrf" value="{{ csrf_token }}">
+    <label for="username">Username</label>
+    <input id="username" name="username" autocomplete="username" required autofocus>
+    <label for="password">Password</label>
+    <input id="password" name="password" type="password" autocomplete="current-password" required>
+    <button class="buy wide">Log in</button>
+  </form>
+</section>
+{% endblock %}

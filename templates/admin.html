@@ -1,0 +1,301 @@
+{% extends "base.html" %}
+{% block title %}Manage products · {{ shop_name }}{% endblock %}
+
+{% block content %}
+<style>
+  .admin-page .panel { margin-bottom: 1rem; }
+  .admin-page .logo-row { display: flex; gap: 1.2rem; align-items: center; flex-wrap: wrap; }
+  .admin-page .logo-row .logo { height: 64px; border: 1px solid var(--line); border-radius: 8px; }
+
+  .admin-page .product-list { display: flex; flex-direction: column; gap: 0.4rem; margin-top: 0.8rem; }
+  .admin-page .product-item {
+    display: flex; align-items: center; gap: 0.8rem;
+    background: var(--panel); border: 1px solid var(--line);
+    border-radius: 8px; padding: 0.4rem 0.6rem; flex-wrap: nowrap;
+  }
+  .admin-page .product-item:hover { border-color: var(--blue); }
+
+  .admin-page .item-thumbs { display: flex; gap: 0.25rem; flex: 0 0 auto; }
+  .admin-page .item-thumb { position: relative; flex: 0 0 auto; }
+  .admin-page .item-thumb img {
+    width: 40px; height: 40px; object-fit: cover; border-radius: 6px;
+    display: block; border: 1px solid var(--line);
+  }
+  .admin-page .item-thumb form { position: absolute; top: -4px; right: -4px; margin: 0; }
+  .admin-page .item-thumb .x {
+    width: 14px; height: 14px; border-radius: 50%; border: 0;
+    background: var(--blue); color: #fff; font-size: 10px; line-height: 1;
+    cursor: pointer; display: grid; place-items: center; padding: 0;
+  }
+
+  .admin-page .item-info { display: flex; align-items: center; gap: 0.6rem; flex: 1; min-width: 0; }
+  .admin-page .item-name {
+    font-weight: 600; font-size: 0.85rem; white-space: nowrap;
+    overflow: hidden; text-overflow: ellipsis; max-width: 140px;
+  }
+  .admin-page .item-price { font-weight: 700; font-size: 0.85rem; color: var(--blue-hi); white-space: nowrap; }
+  .admin-page .item-mrp { font-size: 0.7rem; color: var(--muted); text-decoration: line-through; white-space: nowrap; }
+  .admin-page .item-cat { font-size: 0.7rem; background: var(--blue-soft); color: var(--blue-hi); padding: 0.1rem 0.4rem; border-radius: 4px; white-space: nowrap; }
+  .admin-page .item-desc {
+    font-size: 0.75rem; color: var(--muted); white-space: nowrap;
+    overflow: hidden; text-overflow: ellipsis; max-width: 160px;
+  }
+
+  .admin-page .item-actions { display: flex; gap: 0.3rem; flex: 0 0 auto; margin-left: auto; align-items: center; }
+  .admin-page .item-actions .ghost,
+  .admin-page .item-actions .danger {
+    padding: 0.2rem 0.55rem; font-size: 0.72rem; border-radius: 6px; white-space: nowrap;
+  }
+  .admin-page .item-actions .edit-btn {
+    background: var(--blue-soft); border: 1px solid var(--blue); color: var(--blue-hi);
+    font-weight: 600; cursor: pointer;
+  }
+  .admin-page .item-actions .edit-btn:hover { background: var(--blue); color: #fff; }
+  .admin-page .item-actions .delete-form { margin: 0; padding: 0; display: inline; }
+
+  .admin-page .admin-modal { position: fixed; inset: 0; z-index: 999; display: grid; place-items: center; padding: 1rem; }
+  .admin-page .admin-modal[hidden] { display: none; }
+  .admin-page .admin-modal-backdrop { position: absolute; inset: 0; background: rgba(0,0,0,.75); backdrop-filter: blur(3px); }
+  .admin-page .admin-modal-box {
+    position: relative; background: var(--panel); border: 1px solid var(--blue);
+    border-radius: 14px; width: min(680px, 100%); max-height: 90vh;
+    display: flex; flex-direction: column; box-shadow: 0 16px 48px rgba(0,0,0,.7);
+  }
+  .admin-page .admin-modal-head {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 0.9rem 1.2rem; border-bottom: 1px solid var(--line);
+  }
+  .admin-page .admin-modal-head h2 { margin: 0; font-size: 1.1rem; }
+  .admin-page .admin-modal-close { background: none; border: 0; color: var(--muted); font-size: 1.6rem; line-height: 1; cursor: pointer; }
+  .admin-page .admin-modal-close:hover { color: var(--text); }
+  .admin-page .admin-modal-body { padding: 1rem 1.2rem; overflow-y: auto; flex: 1; }
+  .admin-page .admin-modal-foot {
+    display: flex; justify-content: flex-end; gap: 0.6rem;
+    padding: 0.9rem 1.2rem; border-top: 1px solid var(--line);
+  }
+  .admin-page .admin-modal-body .form-grid { margin: 0; }
+  .admin-page .admin-modal-body .existing-images { display: flex; gap: 0.4rem; flex-wrap: wrap; margin-top: 0.6rem; }
+  .admin-page .admin-modal-body .existing-images img { width: 56px; height: 56px; object-fit: cover; border-radius: 6px; border: 1px solid var(--line); }
+
+  @media (max-width: 760px) { .admin-page .item-desc, .admin-page .item-cat { display: none; } .admin-page .item-name { max-width: 100px; } }
+  @media (max-width: 560px) {
+    .admin-page .product-item { flex-wrap: wrap; }
+    .admin-page .item-info { flex-basis: 100%; order: 3; }
+    .admin-page .item-actions { flex-basis: 100%; order: 4; justify-content: flex-end; margin-left: 0; }
+  }
+</style>
+
+<div class="admin-page">
+
+  <section class="panel">
+    <h1>Add a bag</h1>
+    <form method="post" action="{{ url_for('add_product') }}" enctype="multipart/form-data" class="form-grid">
+      <input type="hidden" name="csrf" value="{{ csrf_token }}">
+      <div><label for="name">Bag name</label><input id="name" name="name" maxlength="120" required></div>
+      <div><label for="price">Selling price (₹)</label><input id="price" name="price" inputmode="decimal" placeholder="1499" required></div>
+      <div><label for="mrp">Original price (₹), optional</label><input id="mrp" name="mrp" inputmode="decimal" placeholder="1999"></div>
+      
+      <!-- NEW: Category Selection -->
+      <div>
+        <label for="category">Type / Category</label>
+        <select id="category" name="category" required>
+          <option value="Traveling">Traveling</option>
+          <option value="Gents">Gents</option>
+          <option value="Female">Female</option>
+        </select>
+      </div>
+
+      <div><label for="description">Short description</label><input id="description" name="description" maxlength="500" placeholder="Water-resistant 30L backpack"></div>
+      <div class="full"><label for="details">Details, one per line (optional)</label><textarea id="details" name="details" rows="3" placeholder="Material: polyester&#10;Capacity: 30 litres"></textarea></div>
+      <div class="full"><label for="photos">Photos (first photo is the cover)</label><input id="photos" name="photos" type="file" accept="image/*" multiple required></div>
+      <div class="full"><button class="buy">Add bag</button></div>
+    </form>
+  </section>
+
+  <h2 class="section-title">Your bags ({{ products|length }})</h2>
+
+  {% if products %}
+  <div class="product-list">
+    {% for p in products %}
+    <div class="product-item" data-pid="{{ p.id }}">
+      <div class="item-thumbs">
+        {% for im in p.images %}
+        <div class="item-thumb">
+          <img src="{{ url_for('product_image', filename=im) }}" alt="">
+          {% if p.images|length > 1 %}
+          <form method="post" action="{{ url_for('remove_photo', pid=p.id, img=im) }}" data-confirm="Remove this photo?">
+            <input type="hidden" name="csrf" value="{{ csrf_token }}">
+            <button class="x" aria-label="Remove photo">×</button>
+          </form>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+
+      <div class="item-info">
+        <span class="item-name">{{ p.name }}</span>
+        <span class="item-cat">{{ p.category|default('Traveling') }}</span>
+        <span class="item-price">{{ p.price|inr }}</span>
+        {% if p.mrp and p.mrp > p.price %}<span class="item-mrp">{{ p.mrp|inr }}</span>{% endif %}
+        <span class="item-desc">{{ p.description }}</span>
+      </div>
+
+      <div class="item-actions">
+        <button type="button" class="ghost edit-btn" data-pid="{{ p.id }}">Edit</button>
+        <a class="ghost" href="{{ url_for('product_page', pid=p.id) }}" target="_blank">View</a>
+        <form method="post" action="{{ url_for('delete_product', pid=p.id) }}" data-confirm="Delete {{ p.name }}? This cannot be undone." class="delete-form">
+          <input type="hidden" name="csrf" value="{{ csrf_token }}">
+          <button class="danger">Delete</button>
+        </form>
+      </div>
+
+      <div class="edit-source" hidden>
+        <form method="post" action="{{ url_for('edit_product', pid=p.id) }}" enctype="multipart/form-data" class="form-grid">
+          <input type="hidden" name="csrf" value="{{ csrf_token }}">
+          <div><label>Name</label><input name="name" value="{{ p.name }}" maxlength="120" required></div>
+          <div><label>Selling price (₹)</label><input name="price" value="{{ p.price }}" inputmode="decimal" required></div>
+          <div><label>Original price (₹)</label><input name="mrp" value="{{ p.mrp or '' }}" inputmode="decimal"></div>
+          
+          <!-- NEW: Category Selection in Edit -->
+          <div>
+            <label>Type / Category</label>
+            <select name="category" required>
+              <option value="Traveling" {% if p.category == 'Traveling' %}selected{% endif %}>Traveling</option>
+              <option value="Gents" {% if p.category == 'Gents' %}selected{% endif %}>Gents</option>
+              <option value="Female" {% if p.category == 'Female' %}selected{% endif %}>Female</option>
+            </select>
+          </div>
+
+          <div><label>Short description</label><input name="description" value="{{ p.description }}" maxlength="500"></div>
+          <div class="full"><label>Details, one per line</label><textarea name="details" rows="3">{{ (p.details or [])|join('\n') }}</textarea></div>
+          <div class="full"><label>Add more photos</label><input name="photos" type="file" accept="image/*" multiple></div>
+        </form>
+        <div class="existing-images">
+          {% for im in p.images %}
+          <div class="item-thumb">
+            <img src="{{ url_for('product_image', filename=im) }}" alt="">
+            {% if p.images|length > 1 %}
+            <form method="post" action="{{ url_for('remove_photo', pid=p.id, img=im) }}" data-confirm="Remove this photo?">
+              <input type="hidden" name="csrf" value="{{ csrf_token }}">
+              <button class="x" aria-label="Remove photo">×</button>
+            </form>
+            {% endif %}
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="empty">Nothing here yet. Add your first bag above.</p>
+  {% endif %}
+
+  <div id="editModal" class="admin-modal" hidden>
+    <div class="admin-modal-backdrop"></div>
+    <div class="admin-modal-box">
+      <div class="admin-modal-head">
+        <h2 id="modalTitle">Edit bag</h2>
+        <button type="button" id="modalClose" class="admin-modal-close" aria-label="Close">×</button>
+      </div>
+      <div class="admin-modal-body" id="modalBody"></div>
+      <div class="admin-modal-foot">
+        <button type="button" id="modalCancel" class="ghost">Cancel</button>
+        <button type="button" id="modalSave" class="buy">Save changes</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+(function() {
+  function init() {
+    var modal = document.getElementById('editModal');
+    var modalTitle = document.getElementById('modalTitle');
+    var modalBody = document.getElementById('modalBody');
+    var modalSave = document.getElementById('modalSave');
+    var modalClose = document.getElementById('modalClose');
+    var modalCancel = document.getElementById('modalCancel');
+    var backdrop = modal ? modal.querySelector('.admin-modal-backdrop') : null;
+    var currentEditForm = null;
+
+    if (!modal || !modalBody) {
+      console.error('Admin edit modal elements missing');
+      return;
+    }
+
+    function openEditModal(pid) {
+      var row = document.querySelector('.product-item[data-pid="' + pid + '"]');
+      if (!row) { console.warn('No row for pid', pid); return; }
+      var source = row.querySelector('.edit-source');
+      if (!source) { console.warn('No edit-source for pid', pid); return; }
+
+      var form = source.querySelector('form');
+      var images = source.querySelector('.existing-images');
+      var nameEl = row.querySelector('.item-name');
+      var name = nameEl ? nameEl.textContent : 'bag';
+
+      modalTitle.textContent = 'Edit: ' + name;
+      modalBody.innerHTML = '';
+
+      if (form) {
+        var clonedForm = form.cloneNode(true);
+        modalBody.appendChild(clonedForm);
+        currentEditForm = clonedForm;
+      }
+      if (images) {
+        modalBody.appendChild(images.cloneNode(true));
+      }
+
+      // Bind confirm on cloned forms
+      modalBody.querySelectorAll('form[data-confirm]').forEach(function(f) {
+        f.addEventListener('submit', function(e) {
+          if (!confirm(f.dataset.confirm || 'Remove this photo?')) e.preventDefault();
+        });
+      });
+
+      modal.hidden = false;
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeModal() {
+      modal.hidden = true;
+      document.body.style.overflow = '';
+      currentEditForm = null;
+    }
+
+    // Event delegation: catch clicks on any edit button
+    document.addEventListener('click', function(e) {
+      var btn = e.target.closest('.edit-btn');
+      if (btn) {
+        e.preventDefault();
+        var pid = btn.getAttribute('data-pid');
+        if (pid) openEditModal(pid);
+      }
+    });
+
+    modalSave.addEventListener('click', function() {
+      if (currentEditForm) {
+        currentEditForm.submit();
+      } else {
+        console.warn('No form to save');
+      }
+    });
+
+    modalClose.addEventListener('click', closeModal);
+    modalCancel.addEventListener('click', closeModal);
+    if (backdrop) backdrop.addEventListener('click', closeModal);
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape' && !modal.hidden) closeModal();
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+</script>
+{% endblock %}
